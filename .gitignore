@@ -1,0 +1,16 @@
+# Rust build artifacts
+/target/
+
+# Cargo lock (keep this if you're building a library)
+Cargo.lock
+
+# Generated WebAssembly package
+/pkg/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

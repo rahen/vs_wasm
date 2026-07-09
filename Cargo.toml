@@ -1,0 +1,67 @@
+[package]
+name = "vs_wasm"
+version = "0.1.0"
+edition = "2021"
+authors = ["Rahen Rangan <rahen.rangan@gmail.com>"]
+description = "A high-performance WebAssembly library for client-side document parsing, semantic embeddings, and vector similarity search."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/rahen/vs_wasm"
+homepage = "https://github.com/rahen/vs_wasm"
+documentation = "https://docs.rs/vs_wasm"
+keywords = [
+    "wasm",
+    "semantic-search",
+    "vector-search",
+    "embeddings",
+    "nlp"
+]
+categories = [
+    "wasm",
+    "text-processing"
+]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde-wasm-bindgen = "0.6"  # Fixes the E0433 unresolved module errors
+ 
+# office_oxide covers docx, doc (legacy binary), pptx, and ppt (legacy binary)
+# through one API — replaces the need for docx-rs and separate legacy-format parsers.
+office_oxide = "0.1"
+
+# Pure Rust PDF parser with the correct feature flag matching its dependency map
+lopdf = { version = "0.31.0", default-features = false, features = ["nom_parser"] }
+
+# NEW: Heavy lifting for local embeddings inside WASM
+candle-core = { version = "0.9" }
+
+# tokenizers' default "onig" feature binds to a C library (Oniguruma) via
+# `cc`, which cannot compile for wasm32-unknown-unknown at all (no host C
+# toolchain in that target). unstable_wasm swaps it for the pure-Rust
+# fancy-regex and wires getrandom's browser-based "js" backend instead.
+tokenizers = { version = "0.21", default-features = false, features = ["unstable_wasm"] }
+
+# candle-core (via its own transitive deps) needs getrandom's "js" backend
+# too, to get randomness from the browser instead of a syscall that doesn't
+# exist under wasm32-unknown-unknown. Declaring it explicitly here ensures
+# it's enabled crate-wide, since Cargo unifies to one getrandom instance.
+getrandom = { version = "0.2", features = ["js"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+# Recent Rust toolchains emit several wasm feature-gated instructions by
+# default for wasm32-unknown-unknown (bulk memory, nontrapping float-to-int,
+# sign-extension, etc.), but wasm-pack's bundled wasm-opt validates against a
+# stricter default feature set. --all-features tells it to accept whatever
+# the toolchain actually emits instead of enumerating each one individually.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Oz", "--all-features"]
